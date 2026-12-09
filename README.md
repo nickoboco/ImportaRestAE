@@ -1,6 +1,6 @@
 # ImportaRestAE
 
-> Plugin não oficial para **AutomationEdge Process Studio** (PS Framework v4 / Process Studio 8.5+) que importa comandos **cURL** e coleções **Postman v2.0 / v2.1** (com arquivo opcional de **Environment**) diretamente para steps **Advanced REST Client**.
+> Plugin não oficial para **AutomationEdge Process Studio** (PS Framework v4 / Process Studio 8.5+) que importa comandos **cURL** e coleções **Postman v2.0 / v2.1** diretamente para steps **Advanced REST Client**.
 
 *[Read in English below](#english)*
 
@@ -8,9 +8,9 @@
 
 ## Recursos (Português - Brasil)
 
-- **Importação de cURL**: reconhece método HTTP, URL, query params, headers, `--data` / `--data-raw`, flags como `-k` (ignorar verificação SSL) e autenticação `Bearer`.
+- **Importação de cURL**: reconhece método HTTP, URL (incluindo `--globoff` e URLs com `{{variavel}}`), query params, headers, `--data` / `--data-raw`, flags como `-k` (ignorar verificação SSL), autenticação `Bearer` e conversão opcional `{{var}}` → `${var}`.
 - **Importação de Postman Collection v2.0 / v2.1**:
-  - Navega pastas aninhadas e converte variáveis `{{var}}` para `${var}` (ou substitui pelos valores do Postman Environment carregado).
+  - Navega pastas aninhadas e converte variáveis `{{var}}` diretamente para `${var}` (sintaxe do Process Studio).
   - Suporta herança de autenticação da coleção/pasta (`Bearer`, `OAuth 2.0`, etc.).
   - Suporta corpos `raw` (JSON, etc.) e `urlencoded`.
   - Emite avisos quando houver scripts `prerequest` ou itens desabilitados que exijam atenção manual.
@@ -89,12 +89,12 @@ Este projeto é independente, open source e não oficial — não possui víncul
 
 ## English
 
-> Unofficial plugin for **AutomationEdge Process Studio** (PS Framework v4 / Process Studio 8.5+) that imports **cURL** commands and **Postman v2.0 / v2.1** collections (with optional **Environment**) directly into **Advanced REST Client** steps.
+> Unofficial plugin for **AutomationEdge Process Studio** (PS Framework v4 / Process Studio 8.5+) that imports **cURL** commands and **Postman v2.0 / v2.1** collections directly into **Advanced REST Client** steps.
 
 ### Features
 
-- **cURL import**: parses HTTP method, URL, query parameters, headers, `--data` / `--data-raw`, `-k` (skip SSL verification), and `Bearer` auth.
-- **Postman Collection v2.0 / v2.1**: traverses nested folders, converts `{{var}}` to `${var}` (or substitutes Environment values), inherits collection/folder auth (`Bearer`, `OAuth 2.0`), and warns about `prerequest` scripts or disabled items.
+- **cURL import**: parses HTTP method, URL (including `--globoff` and `{{var}}` templates), query parameters, headers, `--data` / `--data-raw`, `-k` (skip SSL verification), `Bearer` auth, and `{{var}}` → `${var}` conversion.
+- **Postman Collection v2.0 / v2.1**: traverses nested folders, converts `{{var}}` to `${var}`, inherits collection/folder auth (`Bearer`, `OAuth 2.0`), and warns about `prerequest` scripts or disabled items.
 - **Studio integration**: available under `Tools` menu, workflow canvas background right-click, and existing `Advanced REST Client` step right-click menu.
 
 ### Quick Install

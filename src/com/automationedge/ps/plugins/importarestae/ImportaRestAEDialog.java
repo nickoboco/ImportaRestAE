@@ -9,9 +9,7 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.custom.CTabFolder;
 import org.eclipse.swt.custom.CTabItem;
@@ -53,16 +51,13 @@ public class ImportaRestAEDialog {
 
     // Postman tab controls
     private Text txtCollectionPath;
-    private Text txtEnvPath;
     private Button chkConvertVars;
-    private Button chkApplyEnv;
     private Button chkInheritAuth;
     private Button chkSkipDisabled;
     private Table tblRequests;
     private Label lblPostmanStatus;
 
     private File selectedCollectionFile;
-    private File selectedEnvFile;
     private List<ImportedRequest> parsedPostmanRequests = new ArrayList<>();
 
     // cURL tab controls
@@ -196,33 +191,11 @@ public class ImportaRestAEDialog {
             }
         });
 
-        new Label(filesGroup, SWT.NONE).setText("Environment (opcional):");
-        txtEnvPath = new Text(filesGroup, SWT.BORDER | SWT.READ_ONLY);
-        txtEnvPath.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-        Button btnBrowseEnv = new Button(filesGroup, SWT.PUSH);
-        btnBrowseEnv.setText("Selecionar...");
-        btnBrowseEnv.addSelectionListener(new SelectionAdapter() {
-            @Override
-            public void widgetSelected(SelectionEvent e) {
-                browseEnvironment();
-            }
-        });
-        Button btnClearEnv = new Button(filesGroup, SWT.PUSH);
-        btnClearEnv.setText("Limpar");
-        btnClearEnv.addSelectionListener(new SelectionAdapter() {
-            @Override
-            public void widgetSelected(SelectionEvent e) {
-                selectedEnvFile = null;
-                txtEnvPath.setText("");
-                reloadPostmanIfLoaded();
-            }
-        });
-
         // Options group
         Group optGroup = new Group(root, SWT.NONE);
         optGroup.setText("Opções de Conversão");
         optGroup.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
-        optGroup.setLayout(new GridLayout(2, true));
+        optGroup.setLayout(new GridLayout(3, false));
 
         SelectionAdapter reloadOnToggle = new SelectionAdapter() {
             @Override
@@ -235,11 +208,6 @@ public class ImportaRestAEDialog {
         chkConvertVars.setText("Converter {{variavel}} para ${variavel} (Process Studio)");
         chkConvertVars.setSelection(true);
         chkConvertVars.addSelectionListener(reloadOnToggle);
-
-        chkApplyEnv = new Button(optGroup, SWT.CHECK);
-        chkApplyEnv.setText("Substituir valores do Environment / Collection");
-        chkApplyEnv.setSelection(true);
-        chkApplyEnv.addSelectionListener(reloadOnToggle);
 
         chkInheritAuth = new Button(optGroup, SWT.CHECK);
         chkInheritAuth.setText("Herdar Auth da Collection / Pasta");
@@ -388,19 +356,6 @@ public class ImportaRestAEDialog {
         loadCollectionFromFile(selectedCollectionFile);
     }
 
-    private void browseEnvironment() {
-        FileDialog fd = new FileDialog(shell, SWT.OPEN);
-        fd.setText("Selecionar Postman Environment JSON");
-        fd.setFilterExtensions(new String[] { "*.json", "*.*" });
-        String path = fd.open();
-        if (path == null) {
-            return;
-        }
-        selectedEnvFile = new File(path);
-        txtEnvPath.setText(path);
-        reloadPostmanIfLoaded();
-    }
-
     private void pasteCollectionFromClipboard() {
         Clipboard cb = new Clipboard(shell.getDisplay());
         try {
@@ -428,22 +383,10 @@ public class ImportaRestAEDialog {
         }
     }
 
-    private Map<String, String> loadEnvVars() {
-        if (selectedEnvFile == null || !selectedEnvFile.isFile()) {
-            return new LinkedHashMap<>();
-        }
-        try {
-            return PostmanParser.parseEnvironmentFile(selectedEnvFile);
-        } catch (Exception e) {
-            showMessage(SWT.ICON_WARNING, "Environment inválido", "Erro ao ler Environment: " + e.getMessage());
-            return new LinkedHashMap<>();
-        }
-    }
-
     private PostmanParser.Options currentOptions() {
         PostmanParser.Options opts = new PostmanParser.Options();
         opts.convertVariablesToAe = chkConvertVars.getSelection();
-        opts.applyEnvironmentValues = chkApplyEnv.getSelection();
+        opts.applyEnvironmentValues = false;
         opts.inheritFolderAuth = chkInheritAuth.getSelection();
         opts.skipDisabledItems = chkSkipDisabled.getSelection();
         return opts;
@@ -460,8 +403,7 @@ public class ImportaRestAEDialog {
 
     private void loadCollectionFromJson(String json) {
         try {
-            Map<String, String> envVars = loadEnvVars();
-            parsedPostmanRequests = PostmanParser.parseCollectionJson(json, envVars, currentOptions());
+            parsedPostmanRequests = PostmanParser.parseCollectionJson(json, null, currentOptions());
             populateRequestsTable();
             lblPostmanStatus.setText(parsedPostmanRequests.size() + " chamada(s) carregada(s).");
         } catch (Exception e) {
