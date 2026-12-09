@@ -3,7 +3,12 @@ package com.automationedge.ps.plugins.importarestae;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Parses curl commands (Postman, Chrome DevTools, bash, or Windows CMD copy-as-cURL)
@@ -11,10 +16,39 @@ import java.util.List;
  */
 public final class CurlParser {
 
+    private static final Pattern POSTMAN_VAR_PATTERN = Pattern.compile("\\{\\{\\s*([^{}]+?)\\s*\\}\\}");
+
+    private static final Set<String> NO_VALUE_FLAGS = new HashSet<>(Arrays.asList(
+        "-L", "--location", "--location-trusted",
+        "-g", "--globoff",
+        "-k", "--insecure",
+        "-s", "--silent",
+        "-S", "--show-error",
+        "-i", "--include",
+        "-I", "--head",
+        "-v", "--verbose",
+        "-f", "--fail", "--fail-with-body",
+        "-N", "--no-buffer",
+        "-O", "--remote-name",
+        "-J", "--remote-header-name",
+        "-n", "--netrc",
+        "-4", "--ipv4",
+        "-6", "--ipv6",
+        "--compressed", "--raw", "--tr-encoding",
+        "--http1.0", "--http1.1", "--http2", "--http2-prior-knowledge", "--http3",
+        "--basic", "--digest", "--ntlm", "--negotiate", "--anyauth",
+        "--ssl", "--ssl-reqd", "--tlsv1", "--tlsv1.0", "--tlsv1.1", "--tlsv1.2", "--tlsv1.3",
+        "--tcp-nodelay", "--no-alpn", "--no-npn", "--no-keepalive", "--create-dirs"
+    ));
+
     private CurlParser() {
     }
 
     public static ImportedRequest parse(String curlCommand) {
+        return parse(curlCommand, true);
+    }
+
+    public static ImportedRequest parse(String curlCommand, boolean convertPostmanVars) {
         if (curlCommand == null || curlCommand.trim().isEmpty()) {
             throw new IllegalArgumentException("Comando cURL vazio.");
         }
@@ -48,12 +82,18 @@ public final class CurlParser {
                 explicitMethod = tok.substring(2).toUpperCase();
             } else if ("-G".equals(tok) || "--get".equals(tok)) {
                 forceGet = true;
+            } else if ("-I".equals(tok) || "--head".equals(tok)) {
+                if (explicitMethod == null) {
+                    explicitMethod = "HEAD";
+                }
             } else if ("-k".equals(tok) || "--insecure".equals(tok)) {
                 req.ignoreSslVerification = true;
             } else if ("--url".equals(tok)) {
                 if (idx + 1 < tokens.size()) {
                     parseUrl(tokens.get(++idx), req);
                 }
+            } else if (tok.startsWith("--url=")) {
+                parseUrl(tok.substring(6), req);
             } else if ("-H".equals(tok) || "--header".equals(tok)) {
                 if (idx + 1 < tokens.size()) {
                     addHeader(tokens.get(++idx), req);
@@ -107,8 +147,7 @@ public final class CurlParser {
                         }
                     }
                 }
-            } else if ("--compressed".equals(tok) || "-L".equals(tok) || "--location".equals(tok)
-                    || "-s".equals(tok) || "--silent".equals(tok) || "-i".equals(tok) || "-v".equals(tok)) {
+            } else if (NO_VALUE_FLAGS.contains(tok) || isCombinedShortNoValueFlags(tok)) {
                 // Flags without value
             } else if (tok.startsWith("-")) {
                 // Unknown flag with possible value if next token doesn't look like a flag or URL
@@ -151,6 +190,10 @@ public final class CurlParser {
                 req.rawBody = data;
                 req.rawLanguage = detectRawLanguage(req.headers, data);
             }
+        }
+
+        if (convertPostmanVars) {
+            convertTemplateVariables(req);
         }
 
         req.name = buildDefaultName(req.method, req.url);
@@ -229,13 +272,64 @@ public final class CurlParser {
         return semi >= 0 ? s.substring(0, semi) : s;
     }
 
+    private static boolean isCombinedShortNoValueFlags(String tok) {
+        if (tok.length() <= 2 || !tok.startsWith("-") || tok.startsWith("--")) {
+            return false;
+        }
+        for (int i = 1; i < tok.length(); i++) {
+            String single = "-" + tok.charAt(i);
+            if (!NO_VALUE_FLAGS.contains(single)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static void convertTemplateVariables(ImportedRequest req) {
+        req.url = replacePostmanVars(req.url);
+        req.bearerToken = replacePostmanVars(req.bearerToken);
+        req.authUsername = replacePostmanVars(req.authUsername);
+        req.authPassword = replacePostmanVars(req.authPassword);
+        req.rawBody = replacePostmanVars(req.rawBody);
+        convertParams(req.headers);
+        convertParams(req.queryParams);
+        convertParams(req.urlEncodedParams);
+        convertParams(req.formParams);
+    }
+
+    private static void convertParams(List<ImportedRequest.Param> params) {
+        for (ImportedRequest.Param p : params) {
+            p.key = replacePostmanVars(p.key);
+            p.value = replacePostmanVars(p.value);
+        }
+    }
+
+    private static String replacePostmanVars(String input) {
+        if (input == null || input.isEmpty() || !input.contains("{{")) {
+            return input;
+        }
+        Matcher m = POSTMAN_VAR_PATTERN.matcher(input);
+        StringBuffer sb = new StringBuffer();
+        while (m.find()) {
+            m.appendReplacement(sb, Matcher.quoteReplacement("${" + m.group(1).trim() + "}"));
+        }
+        m.appendTail(sb);
+        return sb.toString();
+    }
+
     private static boolean looksLikeUrl(String s) {
-        String lower = s.toLowerCase();
-        return lower.startsWith("http://") || lower.startsWith("https://") || lower.startsWith("${");
+        String lower = s.toLowerCase().trim();
+        return lower.startsWith("http://")
+            || lower.startsWith("https://")
+            || lower.startsWith("ws://")
+            || lower.startsWith("wss://")
+            || lower.startsWith("${")
+            || lower.startsWith("{{")
+            || lower.startsWith("/");
     }
 
     private static String buildDefaultName(String method, String url) {
-        String clean = url.replaceFirst("^https?://[^/]+", "");
+        String clean = url.replaceFirst("^(?:https?://[^/]+|\\$\\{[^}]+\\}|\\{\\{[^}]+\\}\\})", "");
         if (clean.isEmpty() || "/".equals(clean)) {
             return method + " API";
         }
@@ -258,8 +352,8 @@ public final class CurlParser {
      */
     static List<String> tokenize(String raw) {
         String normalized = raw
-            .replaceAll("\\\\\\r?\\n", " ")
-            .replaceAll("\\^\\r?\\n", " ");
+            .replaceAll("\\\\[ \\t]*\\r?\\n", " ")
+            .replaceAll("\\^[ \\t]*\\r?\\n", " ");
 
         List<String> tokens = new ArrayList<>();
         StringBuilder current = new StringBuilder();

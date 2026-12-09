@@ -67,6 +67,7 @@ public class ImportaRestAEDialog {
 
     // cURL tab controls
     private Text txtCurlInput;
+    private Button chkCurlConvertVars;
     private Text txtCurlPreview;
 
     public ImportaRestAEDialog(Shell parent, WorkflowGraph wg, StepMeta targetStep) {
@@ -355,6 +356,16 @@ public class ImportaRestAEDialog {
         gdIn.minimumHeight = 200;
         txtCurlInput.setLayoutData(gdIn);
 
+        chkCurlConvertVars = new Button(root, SWT.CHECK);
+        chkCurlConvertVars.setText("Converter {{variavel}} para ${variavel} (Process Studio)");
+        chkCurlConvertVars.setSelection(true);
+        chkCurlConvertVars.addSelectionListener(new SelectionAdapter() {
+            @Override
+            public void widgetSelected(SelectionEvent e) {
+                previewCurl();
+            }
+        });
+
         Label lblPrev = new Label(root, SWT.NONE);
         lblPrev.setText("Resumo detectado:");
 
@@ -483,7 +494,8 @@ public class ImportaRestAEDialog {
 
     private void previewCurl() {
         try {
-            ImportedRequest req = CurlParser.parse(txtCurlInput.getText());
+            boolean convertVars = chkCurlConvertVars == null || chkCurlConvertVars.getSelection();
+            ImportedRequest req = CurlParser.parse(txtCurlInput.getText(), convertVars);
             StringBuilder sb = new StringBuilder();
             sb.append("Método: ").append(req.method).append("\n");
             sb.append("URL: ").append(req.url).append("\n");
@@ -525,7 +537,8 @@ public class ImportaRestAEDialog {
                     }
                 }
             } else {
-                ImportedRequest curlReq = CurlParser.parse(txtCurlInput.getText());
+                boolean convertVars = chkCurlConvertVars == null || chkCurlConvertVars.getSelection();
+                ImportedRequest curlReq = CurlParser.parse(txtCurlInput.getText(), convertVars);
                 toImport.add(curlReq);
             }
 

@@ -142,13 +142,41 @@ public class ImportaRestAETest {
             throw new AssertionError("cURL parse mismatch: " + curlReq.method + " " + curlReq.url);
         }
 
+        // 3b. Test Postman-style cURL with --location --globoff and {{var}} template URL/headers/body
+        String postmanCurl = "curl --location --globoff '{{base_url}}/api/document-manager/files/batch' \\\n"
+            + "--header 'Content-Type: application/json' \\\n"
+            + "--header 'Authorization: Bearer {{access_token}}' \\\n"
+            + "--data '{\n"
+            + "  \"files\": [\n"
+            + "    {\n"
+            + "      \"fileName\": \"{{upload_file_name}}\",\n"
+            + "      \"s3SavedName\": \"{{s3_saved_name}}\",\n"
+            + "      \"size\": {{upload_file_size}},\n"
+            + "      \"fileType\": \"{{upload_file_type}}\",\n"
+            + "      \"userId\": {{user_id}}\n"
+            + "    }\n"
+            + "  ]\n"
+            + "}'";
+        ImportedRequest pmCurlReq = CurlParser.parse(postmanCurl);
+        if (!"POST".equals(pmCurlReq.method)
+                || !"${base_url}/api/document-manager/files/batch".equals(pmCurlReq.url)
+                || !"POST /api/document-manager/files/batch".equals(pmCurlReq.name)
+                || pmCurlReq.authType != ImportedRequest.AuthType.BEARER
+                || !"${access_token}".equals(pmCurlReq.bearerToken)
+                || pmCurlReq.bodyMode != ImportedRequest.BodyMode.RAW
+                || !"json".equals(pmCurlReq.rawLanguage)
+                || !pmCurlReq.rawBody.contains("${upload_file_name}")
+                || !pmCurlReq.rawBody.contains("${user_id}")) {
+            throw new AssertionError("Postman cURL (--globoff / {{var}}) mismatch: " + pmCurlReq.method + " " + pmCurlReq.url + " / " + pmCurlReq.rawBody);
+        }
+
         // 4. Test real AdvancedRestClientMeta creation + XML round-trip
         WorkflowMeta wfMeta = new WorkflowMeta();
         wfMeta.setName("ImportaRestAETest");
         wfMeta.setFilename("D:\\PROJETOS\\AE_FIXA_DADOS\\ImportaRestAE\\build\\ImportaRestAETest.psw");
         PluginInterface arcPlugin = PluginRegistry.getInstance().findPluginWithId(StepPluginType.class, ArcStepBuilder.ARC_STEP_ID);
         StringBuilder allXml = new StringBuilder();
-        for (ImportedRequest req : List.of(r0, reqs.get(1), curlReq)) {
+        for (ImportedRequest req : List.of(r0, reqs.get(1), curlReq, pmCurlReq)) {
             StepMetaInterface meta = ArcStepBuilder.buildMeta(req, wfMeta, null);
             StepMeta step = new StepMeta(arcPlugin.getIds()[0], req.name, meta);
             step.setLocation(100, 100);
@@ -158,6 +186,9 @@ public class ImportaRestAETest {
         }
         String wfXml = allXml.toString();
         if (!wfXml.contains("api.example.com")
+                || !wfXml.contains("&#x24;&#x7b;base_url&#x7d;&#x2f;api&#x2f;document-manager&#x2f;files&#x2f;batch")
+                || !wfXml.contains("&#x24;&#x7b;access_token&#x7d;")
+                || !wfXml.contains("&#x24;&#x7b;upload_file_name&#x7d;")
                 || !wfXml.contains("application&#x2f;json")
                 || !wfXml.contains("BEARER_TOKEN")
                 || !wfXml.contains("OAUTH2")
