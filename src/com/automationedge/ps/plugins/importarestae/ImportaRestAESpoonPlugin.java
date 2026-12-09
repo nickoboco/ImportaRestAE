@@ -1,4 +1,4 @@
-package com.automationedge.ps.plugins.restimporter;
+package com.automationedge.ps.plugins.importarestae;
 
 import com.automationedge.ps.ui.studio.SpoonLifecycleListener;
 import com.automationedge.ps.ui.studio.SpoonPerspective;
@@ -15,19 +15,19 @@ import org.pentaho.ui.xul.containers.XulMenupopup;
 import org.pentaho.ui.xul.dom.Document;
 
 /**
- * Registers "Importar Postman / cURL..." in the Process Studio Tools menu and Workflow canvas background menu.
+ * Registers "ImportaRestAE: Importar Postman / cURL..." in the Process Studio Tools menu and Workflow canvas background menu.
  */
 @SpoonPlugin(
-    id = "AE-RestImporter",
-    name = "AE-RestImporter",
+    id = "ImportaRestAE",
+    name = "ImportaRestAE",
     description = "Import Postman Collections and cURL commands into Advanced REST Client steps",
     image = ""
 )
 @SpoonPluginCategories({ "spoon", "workflow-graph" })
-public class RestImporterSpoonPlugin implements SpoonPluginInterface {
+public class ImportaRestAESpoonPlugin implements SpoonPluginInterface {
 
-    private static final String TOOLS_ACTION_ID = "ae.restimporter.tools.import";
-    private static final String CANVAS_ACTION_ID = "ae.restimporter.canvas.import";
+    private static final String TOOLS_ACTION_ID = "importarestae.tools.import";
+    private static final String CANVAS_ACTION_ID = "importarestae.canvas.import";
 
     @Override
     public void applyToContainer(String category, XulDomContainer container) throws XulException {
@@ -37,11 +37,11 @@ public class RestImporterSpoonPlugin implements SpoonPluginInterface {
         Document doc = container.getDocumentRoot();
 
         if ("spoon".equals(category)) {
-            addMenuItem(doc, "tools-popup", "ae.restimporter.tools.sep", TOOLS_ACTION_ID,
-                "Importar Postman / cURL...");
+            addMenuItem(doc, "tools-popup", "importarestae.tools.sep", TOOLS_ACTION_ID,
+                "ImportaRestAE: Importar Postman / cURL...");
         } else if ("workflow-graph".equals(category)) {
-            addMenuItem(doc, "workflow-graph-background", "ae.restimporter.canvas.sep", CANVAS_ACTION_ID,
-                "Importar Postman / cURL...");
+            addMenuItem(doc, "workflow-graph-background", "importarestae.canvas.sep", CANVAS_ACTION_ID,
+                "ImportaRestAE: Importar Postman / cURL...");
         }
     }
 
@@ -62,7 +62,7 @@ public class RestImporterSpoonPlugin implements SpoonPluginInterface {
         Action action = new Action(label) {
             @Override
             public void run() {
-                RestImporterDialog.openForWorkflow(null, null);
+                ImportaRestAEDialog.openForWorkflow(null, null);
             }
         };
         action.setId(actionId);

@@ -1,4 +1,4 @@
-package com.automationedge.ps.plugins.restimporter;
+package com.automationedge.ps.plugins.importarestae;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;

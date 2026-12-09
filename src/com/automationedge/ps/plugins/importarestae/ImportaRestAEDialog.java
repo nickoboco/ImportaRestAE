@@ -1,4 +1,4 @@
-package com.automationedge.ps.plugins.restimporter;
+package com.automationedge.ps.plugins.importarestae;
 
 import com.automationedge.ps.ui.core.PropsUI;
 import com.automationedge.ps.ui.core.gui.GUIResource;
@@ -40,7 +40,7 @@ import org.eclipse.swt.widgets.Text;
  * SWT dialog for importing Postman Collections (v2.0/v2.1 JSON) or cURL commands
  * into AutomationEdge Advanced REST Client steps.
  */
-public class RestImporterDialog {
+public class ImportaRestAEDialog {
 
     private final Shell parent;
     private final WorkflowGraph wg;
@@ -69,7 +69,7 @@ public class RestImporterDialog {
     private Text txtCurlInput;
     private Text txtCurlPreview;
 
-    public RestImporterDialog(Shell parent, WorkflowGraph wg, StepMeta targetStep) {
+    public ImportaRestAEDialog(Shell parent, WorkflowGraph wg, StepMeta targetStep) {
         this.parent = parent;
         this.wg = wg;
         this.targetStep = targetStep;
@@ -82,13 +82,13 @@ public class RestImporterDialog {
             Shell s = ps != null ? ps.getShell() : null;
             if (s != null && !s.isDisposed()) {
                 MessageBox mb = new MessageBox(s, SWT.ICON_INFORMATION | SWT.OK);
-                mb.setText("Importar Postman / cURL");
+                mb.setText("ImportaRestAE — Importar Postman / cURL");
                 mb.setMessage("Abra ou crie um Workflow antes de importar chamadas REST.");
                 mb.open();
             }
             return;
         }
-        RestImporterDialog dlg = new RestImporterDialog(activeWg.getShell(), activeWg, targetStep);
+        ImportaRestAEDialog dlg = new ImportaRestAEDialog(activeWg.getShell(), activeWg, targetStep);
         dlg.open();
     }
 
@@ -97,8 +97,8 @@ public class RestImporterDialog {
         PropsUI.getInstance().setLook(shell);
         shell.setImage(GUIResource.getInstance().getImageProcessStudio());
         shell.setText(targetStep != null
-            ? "Importar Postman / cURL para \"" + targetStep.getName() + "\""
-            : "Importar Postman / cURL → Advanced REST Client");
+            ? "ImportaRestAE — Importar para \"" + targetStep.getName() + "\""
+            : "ImportaRestAE — Importar Postman / cURL → Advanced REST Client");
         shell.setLayout(new FormLayout());
         shell.setSize(880, 620);
 

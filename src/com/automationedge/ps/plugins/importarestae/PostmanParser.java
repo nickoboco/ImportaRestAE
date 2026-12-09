@@ -1,4 +1,4 @@
-package com.automationedge.ps.plugins.restimporter;
+package com.automationedge.ps.plugins.importarestae;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

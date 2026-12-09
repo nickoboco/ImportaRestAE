@@ -1,4 +1,4 @@
-package com.automationedge.ps.plugins.restimporter;
+package com.automationedge.ps.plugins.importarestae;
 
 import com.automationedge.ps.core.Const;
 import com.automationedge.ps.core.gui.UndoInterface;

@@ -48,8 +48,9 @@ $classpath = @(
 $buildDir = Join-Path $PSScriptRoot "build"
 $classesDir = Join-Path $buildDir "classes"
 $manifestFile = Join-Path $buildDir "MANIFEST.MF"
-$distJar = Join-Path $buildDir "ae-rest-importer.jar"
-$deployDir = Join-Path $ProcessStudioDir "psplugins\AE-RestImporter"
+$distJar = Join-Path $buildDir "importarestae.jar"
+$deployDir = Join-Path $ProcessStudioDir "psplugins\ImportaRestAE"
+$legacyDeployDir = Join-Path $ProcessStudioDir "psplugins\AE-RestImporter"
 
 if (Test-Path $buildDir) {
     Remove-Item -Recurse -Force $buildDir
@@ -65,11 +66,11 @@ if ($LASTEXITCODE -ne 0) {
 
 $manifestContent = @(
     "Manifest-Version: 1.0",
-    "Implementation-Title: AE-RestImporter",
+    "Implementation-Title: ImportaRestAE",
     "Implementation-Version: 4.7",
     "PS-Framework-Version: 4",
     "Plugin-Build-Number: 1",
-    "Plugin-Id: AE-RestImporter",
+    "Plugin-Id: ImportaRestAE",
     "Plugin-Major-Version: 1",
     "Plugin-Minor-Version: 0",
     ""
@@ -82,24 +83,27 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 if (-not $SkipDeploy) {
+    if (Test-Path $legacyDeployDir) {
+        Remove-Item -Recurse -Force $legacyDeployDir
+    }
     New-Item -ItemType Directory -Force -Path $deployDir | Out-Null
-    Copy-Item -Force $distJar (Join-Path $deployDir "ae-rest-importer.jar")
-    Write-Host "Deployed to $(Join-Path $deployDir 'ae-rest-importer.jar')"
+    Copy-Item -Force $distJar (Join-Path $deployDir "importarestae.jar")
+    Write-Host "Deployed to $(Join-Path $deployDir 'importarestae.jar')"
 }
 
 if ($CreateReleaseZip) {
     $releaseDir = Join-Path $buildDir "release"
     $stageDir = Join-Path $releaseDir "stage"
-    $pluginStage = Join-Path $stageDir "AE-RestImporter"
+    $pluginStage = Join-Path $stageDir "ImportaRestAE"
     New-Item -ItemType Directory -Force -Path $pluginStage | Out-Null
-    Copy-Item -Force $distJar (Join-Path $pluginStage "ae-rest-importer.jar")
+    Copy-Item -Force $distJar (Join-Path $pluginStage "importarestae.jar")
     foreach ($helper in @("install.ps1", "install.bat", "README.md", "LICENSE")) {
         $helperPath = Join-Path $PSScriptRoot $helper
         if (Test-Path $helperPath) {
             Copy-Item -Force $helperPath (Join-Path $stageDir $helper)
         }
     }
-    $zipPath = Join-Path $releaseDir "AE-RestImporter-v$Version.zip"
+    $zipPath = Join-Path $releaseDir "importarestae-v$Version.zip"
     if (Test-Path $zipPath) {
         Remove-Item -Force $zipPath
     }

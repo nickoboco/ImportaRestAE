@@ -5,10 +5,10 @@ import com.automationedge.ps.core.plugins.PluginInterface;
 import com.automationedge.ps.core.plugins.PluginRegistry;
 import com.automationedge.ps.core.plugins.PluginTypeInterface;
 import com.automationedge.ps.core.plugins.StepPluginType;
-import com.automationedge.ps.plugins.restimporter.ArcStepBuilder;
-import com.automationedge.ps.plugins.restimporter.CurlParser;
-import com.automationedge.ps.plugins.restimporter.ImportedRequest;
-import com.automationedge.ps.plugins.restimporter.PostmanParser;
+import com.automationedge.ps.plugins.importarestae.ArcStepBuilder;
+import com.automationedge.ps.plugins.importarestae.CurlParser;
+import com.automationedge.ps.plugins.importarestae.ImportedRequest;
+import com.automationedge.ps.plugins.importarestae.PostmanParser;
 import com.automationedge.ps.ui.studio.SpoonPluginType;
 import com.automationedge.ps.workflow.WorkflowMeta;
 import com.automationedge.ps.workflow.step.StepMeta;
@@ -17,21 +17,21 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-public class RestImporterTest {
+public class ImportaRestAETest {
 
     public static void main(String[] args) throws Exception {
         // Register SpoonPluginType just like ProcessStudio does before KettleEnvironment.init()
         PluginRegistry.addPluginType((PluginTypeInterface) SpoonPluginType.getInstance());
         KettleEnvironment.init();
 
-        // 1. Verify SpoonPlugin & ExtensionPoint discovery from psplugins/AE-RestImporter/ae-rest-importer.jar
-        PluginInterface spoonPlugin = PluginRegistry.getInstance().findPluginWithId(SpoonPluginType.class, "AE-RestImporter");
+        // 1. Verify SpoonPlugin & ExtensionPoint discovery from psplugins/ImportaRestAE/importarestae.jar
+        PluginInterface spoonPlugin = PluginRegistry.getInstance().findPluginWithId(SpoonPluginType.class, "ImportaRestAE");
         if (spoonPlugin == null) {
-            throw new AssertionError("SpoonPlugin AE-RestImporter not discovered from psplugins!");
+            throw new AssertionError("SpoonPlugin ImportaRestAE not discovered from psplugins!");
         }
         Map<String, ExtensionPointInterface> menuEps = ExtensionPointMap.getInstance().get("WorkflowStepRightClick");
-        if (menuEps == null || !menuEps.containsKey("RestImporterStepContextMenu")) {
-            throw new AssertionError("RestImporterStepContextMenu not discovered under WorkflowStepRightClick: " + menuEps);
+        if (menuEps == null || !menuEps.containsKey("ImportaRestAEStepContextMenu")) {
+            throw new AssertionError("ImportaRestAEStepContextMenu not discovered under WorkflowStepRightClick: " + menuEps);
         }
         System.out.println("PASS: Plugin discovery verified (SpoonPlugin + ExtensionPoint)");
 
@@ -144,8 +144,8 @@ public class RestImporterTest {
 
         // 4. Test real AdvancedRestClientMeta creation + XML round-trip
         WorkflowMeta wfMeta = new WorkflowMeta();
-        wfMeta.setName("RestImporterTest");
-        wfMeta.setFilename("D:\\PROJETOS\\AE_FIXA_DADOS\\process-studio\\ps-workspace\\RestImporterTest.psw");
+        wfMeta.setName("ImportaRestAETest");
+        wfMeta.setFilename("D:\\PROJETOS\\AE_FIXA_DADOS\\ImportaRestAE\\build\\ImportaRestAETest.psw");
         PluginInterface arcPlugin = PluginRegistry.getInstance().findPluginWithId(StepPluginType.class, ArcStepBuilder.ARC_STEP_ID);
         StringBuilder allXml = new StringBuilder();
         for (ImportedRequest req : List.of(r0, reqs.get(1), curlReq)) {
