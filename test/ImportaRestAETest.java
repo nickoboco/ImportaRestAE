@@ -24,10 +24,10 @@ public class ImportaRestAETest {
         PluginRegistry.addPluginType((PluginTypeInterface) SpoonPluginType.getInstance());
         KettleEnvironment.init();
 
-        // 1. Verify SpoonPlugin & ExtensionPoint discovery from psplugins/ImportaRestAE/importarestae.jar
+        // 1. Verify SpoonPlugin & ExtensionPoint discovery (via KETTLE_PLUGIN_CLASSES or plugin folders)
         PluginInterface spoonPlugin = PluginRegistry.getInstance().findPluginWithId(SpoonPluginType.class, "ImportaRestAE");
         if (spoonPlugin == null) {
-            throw new AssertionError("SpoonPlugin ImportaRestAE not discovered from psplugins!");
+            throw new AssertionError("SpoonPlugin ImportaRestAE not discovered in PluginRegistry!");
         }
         Map<String, ExtensionPointInterface> menuEps = ExtensionPointMap.getInstance().get("WorkflowStepRightClick");
         if (menuEps == null || !menuEps.containsKey("ImportaRestAEStepContextMenu")) {

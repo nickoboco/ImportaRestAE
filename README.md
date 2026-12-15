@@ -30,13 +30,21 @@
 
 ### Opção 2 — Instalação manual
 
+> **Por que usar `lib_ext\` e não `psplugins\`?** O *Sync Plugins* do AutomationEdge apaga qualquer pasta em `psplugins\` que não faça parte do catálogo oficial do servidor. Colocando o JAR diretamente em `lib_ext\` e registrando via `-DKETTLE_PLUGIN_CLASSES`, o plugin sobrevive ao Sync Plugins e às atualizações automáticas.
+
 1. Baixe `importarestae-v<versão>.zip` (ou `importarestae.jar`) em **[Releases](https://github.com/nickoboco/ImportaRestAE/releases)**.
-2. Copie a pasta `ImportaRestAE` (contendo `importarestae.jar`) para dentro de:
+2. Copie o arquivo `importarestae.jar` **diretamente** para dentro de:
    ```text
-   <pasta-do-process-studio>\psplugins\ImportaRestAE\importarestae.jar
+   <pasta-do-process-studio>\lib_ext\importarestae.jar
    ```
-3. Caso tenha instalado a versão antiga (`AE-RestImporter`), remova a pasta `psplugins\AE-RestImporter`.
-4. Reinicie o Process Studio.
+   *(Não coloque dentro de subpastas em `lib_ext\`, pois `bin\process-studio.bat` usa `lib_ext\*`.)*
+3. Em `<pasta-do-process-studio>\bin\process-studio.bat`, adicione às opções da JVM (`OPT`):
+   ```text
+   -DKETTLE_PLUGIN_CLASSES=com.automationedge.ps.plugins.importarestae.ImportaRestAESpoonPlugin,com.automationedge.ps.plugins.importarestae.ImportaRestAEStepMenuExtension
+   ```
+   *(Se já existir `-DKETTLE_PLUGIN_CLASSES=...`, apenas acrescente as classes acima separadas por vírgula.)*
+4. Caso existam pastas antigas (`psplugins\AE-RestImporter`, `psplugins\ImportaRestAE` ou `lib_ext\ImportaRestAE`), remova-as.
+5. Reinicie o Process Studio.
 
 > **Importante:** nunca substitua o `importarestae.jar` com o Process Studio aberto. Feche o programa antes de instalar ou atualizar.
 
@@ -60,7 +68,7 @@ $env:PROCESS_STUDIO_HOME = "C:\caminho\para\process-studio"
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -CreateReleaseZip
 ```
 
-Os artefatos gerados ficam em `build\importarestae.jar` e `build\release\importarestae-v1.0.0.zip`.
+Os artefatos gerados ficam em `build\importarestae.jar` e `build\release\importarestae-v1.1.0.zip`.
 
 ## Estrutura do projeto
 
@@ -100,7 +108,7 @@ Este projeto é independente, open source e não oficial — não possui víncul
 ### Quick Install
 
 1. Download `importarestae-v<version>.zip` from **[Releases](https://github.com/nickoboco/ImportaRestAE/releases)**.
-2. Extract it, close AutomationEdge Process Studio completely, and run `install.bat` (or copy `ImportaRestAE\importarestae.jar` into `<process-studio>\psplugins\ImportaRestAE\`).
+2. Extract it, close AutomationEdge Process Studio completely, and run `install.bat` (installs `importarestae.jar` into `lib_ext\` and registers `KETTLE_PLUGIN_CLASSES` in `bin\process-studio.bat`, preventing AE Plugin Sync from deleting it).
 3. Reopen Process Studio.
 
 ## Licença / License
