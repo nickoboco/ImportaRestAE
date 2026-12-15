@@ -2,7 +2,7 @@ param(
     [string]$ProcessStudioDir = $env:PROCESS_STUDIO_HOME,
     [switch]$SkipDeploy,
     [switch]$CreateReleaseZip,
-    [string]$Version = "1.1.0"
+    [string]$Version = "1.1.1"
 )
 
 $ErrorActionPreference = "Stop"

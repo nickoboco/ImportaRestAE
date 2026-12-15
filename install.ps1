@@ -21,12 +21,18 @@ if (-not (Test-Path $jarSource)) {
 
 if (-not $ProcessStudioDir) {
     $candidates = @(
-        $env:PROCESS_STUDIO_HOME,
-        "C:\Program Files\AutomationEdge\process-studio",
-        "C:\AutomationEdge\process-studio",
-        "D:\AutomationEdge\process-studio",
-        (Join-Path $PSScriptRoot "process-studio")
-    ) | Where-Object { $_ -and (Test-Path (Join-Path $_ "lib")) -and (Test-Path (Join-Path $_ "bin\process-studio.bat")) }
+        @(
+            $env:PROCESS_STUDIO_HOME,
+            "C:\Program Files\AutomationEdge\process-studio",
+            "C:\AutomationEdge\process-studio",
+            "D:\AutomationEdge\process-studio",
+            [System.IO.Path]::Combine($PSScriptRoot, "process-studio")
+        ) | Where-Object {
+            $_ -and
+            [System.IO.Directory]::Exists([System.IO.Path]::Combine($_, "lib")) -and
+            [System.IO.File]::Exists([System.IO.Path]::Combine($_, "bin\process-studio.bat"))
+        }
+    )
 
     if ($candidates.Count -gt 0) {
         $ProcessStudioDir = $candidates[0]
