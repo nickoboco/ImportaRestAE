@@ -38,11 +38,13 @@
    <pasta-do-process-studio>\lib_ext\importarestae.jar
    ```
    *(Não coloque dentro de subpastas em `lib_ext\`, pois `bin\process-studio.bat` usa `lib_ext\*`.)*
-3. Em `<pasta-do-process-studio>\bin\process-studio.bat`, adicione às opções da JVM (`OPT`):
-   ```text
-   -DKETTLE_PLUGIN_CLASSES=com.automationedge.ps.plugins.importarestae.ImportaRestAESpoonPlugin,com.automationedge.ps.plugins.importarestae.ImportaRestAEStepMenuExtension
+3. Em `<pasta-do-process-studio>\bin\set-process-studio-env.bat` *(arquivo preservado pelos updates automáticos do AutomationEdge)*, adicione ao final:
+   ```bat
+   set "CUSTOM_PLUGIN_CLASSES=com.automationedge.ps.plugins.importarestae.ImportaRestAESpoonPlugin,com.automationedge.ps.plugins.importarestae.ImportaRestAEStepMenuExtension"
+   if "%PROCESS_STUDIO_DI_JAVA_OPTIONS%"=="" set "PROCESS_STUDIO_DI_JAVA_OPTIONS=-Xms1024m -Xmx2048m %PROXY_DETAILS%"
+   set "PROCESS_STUDIO_DI_JAVA_OPTIONS=%PROCESS_STUDIO_DI_JAVA_OPTIONS% -DKETTLE_PLUGIN_CLASSES=%CUSTOM_PLUGIN_CLASSES%"
    ```
-   *(Se já existir `-DKETTLE_PLUGIN_CLASSES=...`, apenas acrescente as classes acima separadas por vírgula.)*
+   *(Se já existir `CUSTOM_PLUGIN_CLASSES`, apenas acrescente as classes acima separadas por vírgula.)*
 4. Caso existam pastas antigas (`psplugins\AE-RestImporter`, `psplugins\ImportaRestAE` ou `lib_ext\ImportaRestAE`), remova-as.
 5. Reinicie o Process Studio.
 
@@ -68,7 +70,7 @@ $env:PROCESS_STUDIO_HOME = "C:\caminho\para\process-studio"
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -CreateReleaseZip
 ```
 
-Os artefatos gerados ficam em `build\importarestae.jar` e `build\release\importarestae-v1.1.1.zip`.
+Os artefatos gerados ficam em `build\importarestae.jar` e `build\release\importarestae-v1.1.2.zip`.
 
 ## Estrutura do projeto
 
@@ -108,7 +110,7 @@ Este projeto é independente, open source e não oficial — não possui víncul
 ### Quick Install
 
 1. Download `importarestae-v<version>.zip` from **[Releases](https://github.com/nickoboco/ImportaRestAE/releases)**.
-2. Extract it, close AutomationEdge Process Studio completely, and run `install.bat` (installs `importarestae.jar` into `lib_ext\` and registers `KETTLE_PLUGIN_CLASSES` in `bin\process-studio.bat`, preventing AE Plugin Sync from deleting it).
+2. Extract it, close AutomationEdge Process Studio completely, and run `install.bat` (installs `importarestae.jar` into `lib_ext\` and registers `KETTLE_PLUGIN_CLASSES` in `bin\set-process-studio-env.bat`, preventing AE Plugin Sync and auto-updates from removing it).
 3. Reopen Process Studio.
 
 ## Licença / License

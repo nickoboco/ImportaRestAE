@@ -87,24 +87,46 @@ Copy-Item -Force $jarSource $targetJar
 Write-Host "JAR instalado em: $targetJar" -ForegroundColor Green
 
 # Registra as classes em bin\process-studio.bat via KETTLE_PLUGIN_CLASSES preservando outros plugins instalados
-$batPath = Join-Path $ProcessStudioDir "bin\process-studio.bat"
-$batBackup = "$batPath.bak"
-if (-not (Test-Path $batBackup)) {
-    Copy-Item $batPath $batBackup
+$envBatPath = Join-Path $ProcessStudioDir "bin\set-process-studio-env.bat"
+if (-not (Test-Path -LiteralPath $envBatPath)) {
+    throw "Arquivo 'bin\set-process-studio-env.bat' nao encontrado em '$ProcessStudioDir'."
+}
+$envBatBackup = "$envBatPath.bak"
+if (-not (Test-Path -LiteralPath $envBatBackup)) {
+    Copy-Item $envBatPath $envBatBackup
 }
 
-$batContent = [System.IO.File]::ReadAllText($batPath)
 $existingClasses = New-Object System.Collections.Generic.List[string]
-$blockPattern = '(?ms)^:: BEGIN CUSTOM_PLUGIN_CLASSES[^\r\n]*\r?\nset "?(?:CUSTOM_PLUGIN_CLASSES)=([^"\r\n]+)"?\r?\n:: END CUSTOM_PLUGIN_CLASSES\r?\n?'
-$m = [regex]::Match($batContent, $blockPattern)
-if ($m.Success) {
-    foreach ($c in ($m.Groups[1].Value -split ',')) {
+$blockPattern = '(?ms)^(?:rem|::) BEGIN CUSTOM_PLUGIN_CLASSES[^\r\n]*\r?\nset "?(?:CUSTOM_PLUGIN_CLASSES)=([^"\r\n]+)"?\r?\n.*?^(?:rem|::) END CUSTOM_PLUGIN_CLASSES\r?\n?'
+
+# Migra e limpa bloco antigo em process-studio.bat (que e sobrescrito pelo auto-updater do AE)
+$batPath = Join-Path $ProcessStudioDir "bin\process-studio.bat"
+if (Test-Path -LiteralPath $batPath) {
+    $batContent = [System.IO.File]::ReadAllText($batPath)
+    $mOld = [regex]::Match($batContent, $blockPattern)
+    if ($mOld.Success) {
+        foreach ($c in ($mOld.Groups[1].Value -split ',')) {
+            $trimmed = $c.Trim()
+            if ($trimmed -and -not $existingClasses.Contains($trimmed)) {
+                $existingClasses.Add($trimmed)
+            }
+        }
+        $batContent = [regex]::Replace($batContent, $blockPattern, '')
+        $batContent = $batContent -replace ' -DKETTLE_PLUGIN_CLASSES=%CUSTOM_PLUGIN_CLASSES%', ''
+        [System.IO.File]::WriteAllText($batPath, $batContent, [System.Text.UTF8Encoding]::new($false))
+    }
+}
+
+$envContent = [System.IO.File]::ReadAllText($envBatPath)
+$mEnv = [regex]::Match($envContent, $blockPattern)
+if ($mEnv.Success) {
+    foreach ($c in ($mEnv.Groups[1].Value -split ',')) {
         $trimmed = $c.Trim()
         if ($trimmed -and -not $existingClasses.Contains($trimmed)) {
             $existingClasses.Add($trimmed)
         }
     }
-    $batContent = [regex]::Replace($batContent, $blockPattern, '')
+    $envContent = [regex]::Replace($envContent, $blockPattern, '')
 }
 foreach ($c in $pluginClasses) {
     if (-not $existingClasses.Contains($c)) {
@@ -114,31 +136,14 @@ foreach ($c in $pluginClasses) {
 
 $joinedClasses = $existingClasses -join ','
 $managedBlock = @(
-    ":: BEGIN CUSTOM_PLUGIN_CLASSES (managed by plugin installer)",
-    "set `"CUSTOM_PLUGIN_CLASSES=$joinedClasses`"",
-    ":: END CUSTOM_PLUGIN_CLASSES"
+    'rem BEGIN CUSTOM_PLUGIN_CLASSES (managed by plugin installer - preserved across AE updates)'
+    ('set "CUSTOM_PLUGIN_CLASSES=' + $joinedClasses + '"')
+    'if "%PROCESS_STUDIO_DI_JAVA_OPTIONS%"=="" set "PROCESS_STUDIO_DI_JAVA_OPTIONS=-Xms1024m -Xmx2048m %PROXY_DETAILS%"'
+    'if "%PROCESS_STUDIO_DI_JAVA_OPTIONS:KETTLE_PLUGIN_CLASSES=%"=="%PROCESS_STUDIO_DI_JAVA_OPTIONS%" set "PROCESS_STUDIO_DI_JAVA_OPTIONS=%PROCESS_STUDIO_DI_JAVA_OPTIONS% -DKETTLE_PLUGIN_CLASSES=%CUSTOM_PLUGIN_CLASSES%"'
+    'rem END CUSTOM_PLUGIN_CLASSES'
 ) -join "`r`n"
 
-if ($batContent -notmatch '-DKETTLE_PLUGIN_CLASSES=%CUSTOM_PLUGIN_CLASSES%') {
-    if ($batContent -match '(?m)^set OPT=%PROCESS_STUDIO_DI_JAVA_OPTIONS%\s+') {
-        $batContent = [regex]::Replace(
-            $batContent,
-            '(?m)^(set OPT=%PROCESS_STUDIO_DI_JAVA_OPTIONS%\s+)',
-            ($managedBlock + "`r`n`$1-DKETTLE_PLUGIN_CLASSES=%CUSTOM_PLUGIN_CLASSES% "),
-            1
-        )
-    } else {
-        throw "Nao foi possivel localizar 'set OPT=%PROCESS_STUDIO_DI_JAVA_OPTIONS%' em '$batPath'. Adicione manualmente '-DKETTLE_PLUGIN_CLASSES=$joinedClasses'."
-    }
-} else {
-    $batContent = [regex]::Replace(
-        $batContent,
-        '(?m)^(set OPT=.*-DKETTLE_PLUGIN_CLASSES=%CUSTOM_PLUGIN_CLASSES%)',
-        ($managedBlock + "`r`n`$1"),
-        1
-    )
-}
-
-[System.IO.File]::WriteAllText($batPath, $batContent, [System.Text.UTF8Encoding]::new($false))
-Write-Host "KETTLE_PLUGIN_CLASSES atualizado em: $batPath" -ForegroundColor Green
+$envContent = $envContent.TrimEnd("`r", "`n") + "`r`n`r`n" + $managedBlock + "`r`n"
+[System.IO.File]::WriteAllText($envBatPath, $envContent, [System.Text.UTF8Encoding]::new($false))
+Write-Host "KETTLE_PLUGIN_CLASSES atualizado em: $envBatPath" -ForegroundColor Green
 Write-Host "Feche e abra novamente o AutomationEdge Process Studio para ativar o plugin." -ForegroundColor Yellow
